@@ -1,0 +1,88 @@
+# Pipeline CI/CD de AgendaTurnos: build -> test -> deploy (simulado)
+name: CI-CD AgendaTurnos
+
+# Disparadores: cambios enviados a main y pull requests hacia main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Mínimo privilegio: el workflow solo necesita leer el código
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      # Descarga el código del commit que disparó la ejecución
+      - uses: actions/checkout@v5
+      # Valida la sintaxis y coherencia de compose.yaml
+      - name: Validar compose.yaml
+        run: docker compose config --quiet
+      # Si la imagen no se construye, el pipeline se detiene aquí
+      - name: Construir imagen Docker
+        run: docker build -t agendaturnos-web:local .
+      # Se guarda la imagen para probar y desplegar exactamente la misma
+      - name: Guardar imagen
+        run: docker save agendaturnos-web:local -o imagen.tar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: imagen
+          path: imagen.tar
+          retention-days: 1
+
+  test:
+    name: test
+    needs: build # solo se ejecuta si build termina bien
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: imagen
+      - name: Cargar imagen
+        run: docker load -i imagen.tar
+      # --wait falla si el healthcheck no llega a "healthy"
+      - name: Levantar servicio de prueba
+        run: docker compose up -d --no-build --wait
+      # Comprueba contenido, verificacion.html y respuesta 404
+      - name: Probar contenido y rutas
+        run: sh tests/probar.sh http://localhost:8080
+      - name: Mostrar logs
+        if: always()
+        run: docker compose logs
+      - name: Detener servicio de prueba
+        if: always()
+        run: docker compose down
+
+  deploy:
+    name: deploy
+    needs: test # no hay despliegue si las pruebas fallan
+    # Condición: solo en un push a main, nunca en un pull request
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: imagen
+      - name: Cargar imagen
+        run: docker load -i imagen.tar
+      # Despliegue simulado en el entorno de desarrollo (runner temporal)
+      - name: Desplegar con Docker Compose
+        run: docker compose up -d --no-build --wait
+      - name: Comprobar estado
+        run: docker compose ps
+      - name: Consultar verificacion.html
+        run: curl -fsS http://localhost:8080/verificacion.html
+      - name: Evidencia de logs y métricas
+        run: |
+          docker logs agendaturnos-web
+          docker stats --no-stream agendaturnos-web
+      # Limpieza garantizada aunque falle un paso anterior
+      - name: Finalizar contenedores
+        if: always()
+        run: docker compose down
