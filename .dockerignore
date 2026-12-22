@@ -1,0 +1,6 @@
+.git
+.github
+evidencias
+.env
+*.tar
+*.zip

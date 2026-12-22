@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgendaTurnos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>AgendaTurnos</h1>
+    <p>Información y solicitud de horas médicas</p>
+    <p id="estado" class="estado">Estado del servicio: comprobando…</p>
+  </header>
+  <main>
+    <section>
+      <h2>Especialidades y horarios disponibles (simulados)</h2>
+      <table>
+        <tr><th>Especialidad</th><th>Días</th><th>Horario</th></tr>
+        <tr><td>Medicina general</td><td>Lunes a viernes</td><td>08:30 - 13:00</td></tr>
+        <tr><td>Pediatría</td><td>Lunes y miércoles</td><td>09:00 - 12:30</td></tr>
+        <tr><td>Kinesiología</td><td>Martes y jueves</td><td>14:00 - 17:00</td></tr>
+        <tr><td>Nutrición</td><td>Viernes</td><td>10:00 - 13:00</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Solicitud de hora</h2>
+      <p>Formulario demostrativo: no envía ni guarda datos.</p>
+      <form>
+        <label>Nombre ficticio <input type="text" autocomplete="off"></label>
+        <label>Especialidad
+          <select>
+            <option>Medicina general</option><option>Pediatría</option>
+            <option>Kinesiología</option><option>Nutrición</option>
+          </select>
+        </label>
+        <label>Fecha preferida <input type="date"></label>
+        <button type="button" disabled>Solicitar hora (no funcional)</button>
+      </form>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
